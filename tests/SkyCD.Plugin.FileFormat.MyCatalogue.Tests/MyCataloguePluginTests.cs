@@ -23,7 +23,7 @@ public sealed class MyCataloguePluginTests
             var path = Path.Combine(directory, "catalog.mdb");
             MyCatalogueFixture.Create(path, "groups-only");
             await using var source = File.OpenRead(path);
-            var result = await new MyCataloguePlugin().ReadAsync(Request(source));
+            var result = await new MyCataloguePlugin(TestTemporaryFiles.Instance).ReadAsync(Request(source));
             Assert.True(result.Success, result.Error);
             var documents = Assert.IsAssignableFrom<IReadOnlyList<Dictionary<string, object?>>>(result.Payload);
             Assert.Equal(3, documents.Count);
@@ -57,7 +57,7 @@ public sealed class MyCataloguePluginTests
             var path = Path.Combine(directory, "catalog.mdb");
             MyCatalogueFixture.Create(path, variant);
             await using var source = File.OpenRead(path);
-            var result = await new MyCataloguePlugin().ReadAsync(Request(source));
+            var result = await new MyCataloguePlugin(TestTemporaryFiles.Instance).ReadAsync(Request(source));
             Assert.False(result.Success);
             Assert.Contains(message, result.Error, StringComparison.OrdinalIgnoreCase);
         }
@@ -77,7 +77,7 @@ public sealed class MyCataloguePluginTests
             var unrelated = Path.Combine(directory, "unrelated.mdb");
             using (var database = UCanAccess.File.Database.Create(unrelated, version: "2003"))
                 database.CreateTable("ItemList", [new ColumnBuilder("Name", DataType.Text).WithLength(100)]);
-            var plugin = new MyCataloguePlugin();
+            var plugin = new MyCataloguePlugin(TestTemporaryFiles.Instance);
             foreach (var invalid in new[] { bytes[..128], "not a database"u8.ToArray(), await File.ReadAllBytesAsync(unrelated) })
             {
                 using var stream = new MemoryStream(invalid);
@@ -98,7 +98,7 @@ public sealed class MyCataloguePluginTests
     public async Task ReadAsync_RejectsDatabaseOverSizeLimit()
     {
         using var source = new OversizedStream();
-        var plugin = new MyCataloguePlugin();
+        var plugin = new MyCataloguePlugin(TestTemporaryFiles.Instance);
         Assert.False(plugin.CanHandleContent(source));
         var result = await plugin.ReadAsync(Request(source));
         Assert.False(result.Success);
@@ -122,7 +122,7 @@ public sealed class MyCataloguePluginTests
                 Source = source,
                 Progress = new CancelProgress(cancellation)
             };
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new MyCataloguePlugin().ReadAsync(request, cancellation.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new MyCataloguePlugin(TestTemporaryFiles.Instance).ReadAsync(request, cancellation.Token));
             Assert.Single(Directory.GetFiles(directory));
         }
         finally { workspace.Dispose(); }
@@ -132,7 +132,7 @@ public sealed class MyCataloguePluginTests
     public async Task WriteAsync_IsReadOnly()
     {
         using var target = new MemoryStream();
-        var result = await new MyCataloguePlugin().WriteAsync(new FileFormatWriteRequest
+        var result = await new MyCataloguePlugin(TestTemporaryFiles.Instance).WriteAsync(new FileFormatWriteRequest
         {
             FormatId = "mycatalogue-mdb",
             Target = target,

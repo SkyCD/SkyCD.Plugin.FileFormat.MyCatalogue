@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using System;
 using System.IO;
 using System.Threading;
@@ -9,7 +10,7 @@ using SkyCD.Plugin.Storage;
 
 namespace SkyCD.Plugin.FileFormat.MyCatalogue;
 
-public sealed class MyCataloguePlugin : IFileFormatPluginCapability, IContentAwareFileFormatCapability
+public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles) : IFileFormatPluginCapability, IContentAwareFileFormatCapability
 {
     private const long MaxDatabaseBytes = 2L * 1024 * 1024 * 1024;
 
@@ -20,7 +21,7 @@ public sealed class MyCataloguePlugin : IFileFormatPluginCapability, IContentAwa
     {
         if (!stream.CanRead || !stream.CanSeek) return false;
         var position = stream.Position;
-        TemporaryDatabase? temporary = null;
+        IPluginTemporaryFileLease? temporary = null;
         try
         {
             stream.Position = 0;
@@ -32,7 +33,7 @@ public sealed class MyCataloguePlugin : IFileFormatPluginCapability, IContentAwa
             else
             {
                 temporary = TemporaryDatabase.CopyFrom(
-                    stream, ".mdb", MaxDatabaseBytes, LimitExceeded);
+                    temporaryFiles, stream, ".mdb", MaxDatabaseBytes, LimitExceeded);
                 MyCatalogueReader.Validate(temporary.Path);
             }
             return true;
@@ -55,7 +56,7 @@ public sealed class MyCataloguePlugin : IFileFormatPluginCapability, IContentAwa
             cancellationToken.ThrowIfCancellationRequested();
             if (request.Source.CanSeek) request.Source.Position = 0;
             using var temporary = await TemporaryDatabase.CopyFromAsync(
-                request.Source, ".mdb", MaxDatabaseBytes, LimitExceeded, cancellationToken: cancellationToken)
+                    temporaryFiles, request.Source, ".mdb", MaxDatabaseBytes, LimitExceeded, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
             request.Progress?.Report(10);
             var rows = await Task.Run(() => MyCatalogueReader.Read(temporary.Path, request.Progress, cancellationToken),
