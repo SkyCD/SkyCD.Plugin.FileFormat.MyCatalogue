@@ -33,7 +33,7 @@ public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles
             else
             {
                 temporary = TemporaryDatabase.CopyFrom(
-                    temporaryFiles,                     stream, ".mdb", MaxDatabaseBytes, LimitExceeded);
+                    temporaryFiles, stream, ".mdb", MaxDatabaseBytes, LimitExceeded);
                 MyCatalogueReader.Validate(temporary.Path);
             }
             return true;
@@ -56,7 +56,7 @@ public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles
             cancellationToken.ThrowIfCancellationRequested();
             if (request.Source.CanSeek) request.Source.Position = 0;
             using var temporary = await TemporaryDatabase.CopyFromAsync(
-                    temporaryFiles,                 request.Source, ".mdb", MaxDatabaseBytes, LimitExceeded, cancellationToken: cancellationToken)
+                    temporaryFiles, request.Source, ".mdb", MaxDatabaseBytes, LimitExceeded, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
             request.Progress?.Report(10);
             var rows = await Task.Run(() => MyCatalogueReader.Read(temporary.Path, request.Progress, cancellationToken),
