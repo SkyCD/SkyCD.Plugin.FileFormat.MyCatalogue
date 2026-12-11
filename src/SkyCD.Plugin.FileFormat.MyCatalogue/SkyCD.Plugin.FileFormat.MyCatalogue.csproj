@@ -14,7 +14,7 @@
         <PackageReference Include="JustyBase.UCanAccess.File" Version="1.1.0" />
     </ItemGroup>
     <PropertyGroup>
-        <Version>0.1.3</Version>
+        <Version>0.1.4</Version>
         <PackageId>SkyCD.Plugin.FileFormat.MyCatalogue</PackageId>
         <Description>Import MyCatalogue Access databases (.mdb).</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
