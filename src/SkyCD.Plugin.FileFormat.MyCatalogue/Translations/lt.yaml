@@ -1,0 +1,9 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        my_catalogue:
+          exceptions:
+            my_catalogue_import_exception: "„MyCatalogue“ duomenų bazė netinkama arba nepalaikoma. Palaikoma 1.2 schemos versija."
+            my_catalogue_read_exception: "Nepavyko perskaityti „MyCatalogue“ duomenų bazės."
+            my_catalogue_size_limit_exception: "„MyCatalogue“ duomenų bazė viršija {0} GiB ribą."
