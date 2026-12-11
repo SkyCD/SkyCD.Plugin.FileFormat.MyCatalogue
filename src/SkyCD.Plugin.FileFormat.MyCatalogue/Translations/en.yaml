@@ -1,0 +1,9 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        my_catalogue:
+          exceptions:
+            my_catalogue_import_exception: "The MyCatalogue database is invalid or unsupported. This reader supports schema version 1.2."
+            my_catalogue_read_exception: "The MyCatalogue database could not be read."
+            my_catalogue_size_limit_exception: "The MyCatalogue database exceeds the {0} GiB limit."

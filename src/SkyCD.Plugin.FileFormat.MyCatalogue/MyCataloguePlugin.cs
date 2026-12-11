@@ -1,5 +1,9 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
+using SkyCD.SDK.Capabilities.Catalog;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.FileFormats;
@@ -9,7 +13,7 @@ using SkyCD.Plugin.FileFormat.MyCatalogue.Parsing;
 
 namespace SkyCD.Plugin.FileFormat.MyCatalogue;
 
-public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles) : IFileFormatPluginCapability, IContentAwareFileFormatCapability
+public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles) : IFileReader, IContentAwareFileFormatCapability
 {
     private const string DatabaseFileName = "catalog.mdb";
     private const long MaxDatabaseBytes = 2L * 1024 * 1024 * 1024;
@@ -47,45 +51,54 @@ public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles
         }
     }
 
-    public async Task<FileFormatReadResult> ReadAsync(FileFormatReadRequest request, CancellationToken cancellationToken = default)
+    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default) =>
+        new(ReadRecordsAsync(sourcePath, cancellationToken), ReadOnlyDictionary<string, object?>.Empty);
+
+    private static async IAsyncEnumerable<CatalogRecord> ReadRecordsAsync(string path,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        try
+        cancellationToken.ThrowIfCancellationRequested();
+        var rows = await Task.Run(() => ReadRows(path, cancellationToken), cancellationToken).ConfigureAwait(false);
+        foreach (var row in rows)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (request.Source.CanSeek) request.Source.Position = 0;
-            using var workspace = temporaryFiles.CreateDirectory();
-            await CopyCatalogAsync(request.Source, workspace, cancellationToken).ConfigureAwait(false);
-            var databasePath = workspace.GetFilePath(DatabaseFileName);
-            request.Progress?.Report(10);
-            var rows = await Task.Run(() => MyCatalogueReader.Read(databasePath, request.Progress, cancellationToken),
-                cancellationToken).ConfigureAwait(false);
-            request.Progress?.Report(100);
-            return new FileFormatReadResult { Success = true, Payload = rows };
-        }
-        catch (OperationCanceledException) { throw; }
-        catch (MyCatalogueImportException exception)
-        {
-            return new FileFormatReadResult { Success = false, Error = exception.Message };
-        }
-        catch (Exception)
-        {
-            return new FileFormatReadResult
+            yield return new CatalogRecord((string)row["nodeId"]!, (string)row["name"]!, row["kind"] switch
             {
-                Success = false,
-                Error = "Invalid or unsupported MyCatalogue catalog: the database could not be read."
+                "media" => CatalogRecordKind.Media,
+                "folder" => CatalogRecordKind.Folder,
+                _ => CatalogRecordKind.File
+            })
+            {
+                ParentId = (string?)row["parentId"],
+                Size = (long?)row.GetValueOrDefault("sizeBytes") ?? 0,
+                Properties = (Dictionary<string, object?>)row["properties"]!
             };
         }
     }
 
-    public Task<FileFormatWriteResult> WriteAsync(FileFormatWriteRequest request, CancellationToken cancellationToken = default) =>
-        Task.FromResult(new FileFormatWriteResult { Success = false, Error = "MyCatalogue import is read-only." });
+    private static IReadOnlyList<Dictionary<string, object?>> ReadRows(string path, CancellationToken cancellationToken)
+    {
+        if (new FileInfo(path).Length > MaxDatabaseBytes)
+        {
+            throw new MyCatalogueSizeLimitException(MaxDatabaseBytes);
+        }
+
+        try
+        {
+            return MyCatalogueReader.Read(path, progress: null, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not (OperationCanceledException or MyCatalogueImportException))
+        {
+            throw new MyCatalogueReadException(exception);
+        }
+    }
 
     private static async Task CopyCatalogAsync(
         Stream source, IPluginTemporaryDirectoryLease workspace, CancellationToken cancellationToken)
     {
         if (source.CanSeek && source.Length - source.Position > MaxDatabaseBytes)
         {
-            throw LimitExceeded();
+            throw new MyCatalogueSizeLimitException(MaxDatabaseBytes);
         }
 
         await using var target = workspace.CreateFile(DatabaseFileName);
@@ -97,13 +110,11 @@ public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles
             total += read;
             if (total > MaxDatabaseBytes)
             {
-                throw LimitExceeded();
+                throw new MyCatalogueSizeLimitException(MaxDatabaseBytes);
             }
 
             await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private static MyCatalogueImportException LimitExceeded() =>
-        new("the database exceeds the 2 GiB limit.");
 }

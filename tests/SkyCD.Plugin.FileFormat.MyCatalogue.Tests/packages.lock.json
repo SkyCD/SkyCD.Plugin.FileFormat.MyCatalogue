@@ -20,9 +20,9 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.37, 3.0.0-alpha.37]",
-        "resolved": "3.0.0-alpha.37",
-        "contentHash": "i7FSnLSzXD+cHmO64jP0SP8cTL5sL1zhnOGfEasdDlrPktA1Oi+Zit4WNbxHLyRfchgFLuqf4C7Fuosyacuhfw=="
+        "requested": "[3.0.0-alpha.69, 3.0.0-alpha.69]",
+        "resolved": "3.0.0-alpha.69",
+        "contentHash": "f66Qspm2xgDoM9WgdtcIHzlGk5rnu6z3zJ4FrkgwGVMHkX+mTOZIxmVjxKfeIQR8wLeL2rWCpLIGz06uaIbNXw=="
       },
       "SkyCD.Testing": {
         "type": "Direct",
@@ -117,7 +117,7 @@
         "type": "Project",
         "dependencies": {
           "JustyBase.UCanAccess.File": "[1.1.0, )",
-          "SkyCD.SDK": "[3.0.0-alpha.37, 3.0.0-alpha.37]"
+          "SkyCD.SDK": "[3.0.0-alpha.69, 3.0.0-alpha.69]"
         }
       }
     }
