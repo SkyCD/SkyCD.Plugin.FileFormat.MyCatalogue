@@ -79,5 +79,3 @@ Not supported:
 
   The tests write their own synthetic `.mdb` files, so running them needs no MyCatalogue
   installation.
-
-Licensed under [MIT](LICENSE). Bundled dependencies keep their own licenses.
