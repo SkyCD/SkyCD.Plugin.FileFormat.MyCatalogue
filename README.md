@@ -65,6 +65,12 @@ Not supported:
 - **Broken records**: a file whose parent folder is missing, or two rows with the same ID, produces
   an error message instead of a half imported catalog.
 
+## License
+
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [JustyBase.UCanAccess.File](third-party-licenses/JustyBase.UCanAccess.File) (Apache-2.0)
+
 ## Contributing
 
 - Report bugs and request features through [GitHub Issues](https://github.com/SkyCD/SkyCD.Plugin.FileFormat.MyCatalogue/issues).
