@@ -71,7 +71,7 @@ public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles
             {
                 ParentId = (string?)row["parentId"],
                 Size = (long?)row.GetValueOrDefault("sizeBytes") ?? 0,
-                Properties = (Dictionary<string, object?>)row["properties"]!
+                Properties = new SkyCD.SDK.Properties.PropertiesCollection((Dictionary<string, object?>)row["properties"]!)
             };
         }
     }
