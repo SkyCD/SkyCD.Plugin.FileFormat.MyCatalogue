@@ -4,13 +4,13 @@
 [![Downloads](https://img.shields.io/github/downloads/SkyCD/SkyCD.Plugin.FileFormat.MyCatalogue/total?style=flat-square)](https://github.com/SkyCD/SkyCD.Plugin.FileFormat.MyCatalogue/releases)
 [![SkyCD v3.0+](https://img.shields.io/badge/SkyCD-v3.0%2B-blue?style=flat-square)](https://github.com/SkyCD/SkyCD/releases)
 
-# MyCatalogue
+# MyCatalogue Fileformats (readonly)
 
 This plugin lets SkyCD open catalogs made by [MyCatalogue](https://sourceforge.net/projects/mycataloque/),
 an old free program for [Windows](https://www.microsoft.com/en-us/windows) that keeps one file
 listing everything you had catalogued. With it installed, those catalog files appear in SkyCD as an
 ordinary catalog: you can browse the drives and discs it recorded, search for entries, and see the
-details MyCatalogue stored, such as sizes, dates and checksums. Importing is read-only: SkyCD never
+details MyCatalogue stored, such as sizes, dates and checksums. Opening is read-only: SkyCD never
 changes the original file and cannot save this catalog format back.
 
 ## Installation
@@ -18,7 +18,7 @@ changes the original file and cannot save this catalog format back.
 ### From the SkyCD marketplace (recommended)
 
 1. Open SkyCD and go to **Options → Plugins**.
-2. Search for "MyCatalogue" in the marketplace and choose **Install**.
+2. Search for "MyCatalogue Fileformats (readonly)" in the marketplace and choose **Install**.
 3. SkyCD activates the plugin; restart is not required.
 
 ### Manual installation

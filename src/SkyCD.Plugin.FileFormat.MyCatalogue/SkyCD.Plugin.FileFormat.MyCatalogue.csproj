@@ -6,7 +6,7 @@
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
         <Company>SkyCD</Company>
         <Authors>SkyCD</Authors>
-        <AssemblyTitle>MyCatalogue</AssemblyTitle>
+        <AssemblyTitle>MyCatalogue Fileformats (readonly)</AssemblyTitle>
     </PropertyGroup>
     <ItemGroup>
         <EmbeddedResource Include="Translations/*.yaml" />
@@ -16,7 +16,7 @@
     <PropertyGroup>
         <Version>0.1.5</Version>
         <PackageId>SkyCD.Plugin.FileFormat.MyCatalogue</PackageId>
-        <Description>Import MyCatalogue Access databases (.mdb).</Description>
+        <Description>Open MyCatalogue Access databases (.mdb) in read-only mode.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.MyCatalogue</PackageProjectUrl>
