@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Models;
 using System.IO;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -51,10 +52,12 @@ public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles
         }
     }
 
-    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default) =>
-        new(ReadRecordsAsync(sourcePath, cancellationToken), ReadOnlyDictionary<string, object?>.Empty);
+    public async Task ReadAsync(string sourcePath, ICatalog catalog, CancellationToken cancellationToken = default)
+    {
+        await catalog.Items.ReplaceAsync(ReadRecordsAsync(sourcePath, cancellationToken), cancellationToken);
+    }
 
-    private static async IAsyncEnumerable<CatalogRecord> ReadRecordsAsync(string path,
+    private static async IAsyncEnumerable<CatalogItem> ReadRecordsAsync(string path,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -62,11 +65,11 @@ public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles
         foreach (var row in rows)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return new CatalogRecord((string)row["nodeId"]!, (string)row["name"]!, row["kind"] switch
+            yield return new CatalogItem((string)row["nodeId"]!, (string)row["name"]!, row["kind"] switch
             {
-                "media" => CatalogRecordKind.Media,
-                "folder" => CatalogRecordKind.Folder,
-                _ => CatalogRecordKind.File
+                "media" => CatalogItemKind.Media,
+                "folder" => CatalogItemKind.Folder,
+                _ => CatalogItemKind.File
             })
             {
                 ParentId = (string?)row["parentId"],
