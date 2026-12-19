@@ -1,4 +1,6 @@
+using SkyCD.Testing;
 using System;
+using SkyCD.SDK.Models;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -23,9 +25,11 @@ public sealed class MyCataloguePluginTests
         {
             var path = Path.Combine(directory, "catalog.mdb");
             MyCatalogueFixture.Create(path, "groups-only");
-            var documents = await new MyCataloguePlugin(TestTemporaryFiles.Instance).ReadAsync(path).Records.ToArrayAsync();
+            using var documentsCatalog = new InMemoryCatalogRepository();
+            await new MyCataloguePlugin(TestTemporaryFiles.Instance).ReadAsync(path, documentsCatalog);
+            var documents = await documentsCatalog.Items.GetAll().ToArrayAsync();
             Assert.Equal(3, documents.Length);
-            Assert.All(documents, document => Assert.Equal(CatalogRecordKind.Folder, document.Kind));
+            Assert.All(documents, document => Assert.Equal(CatalogItemKind.Folder, document.Kind));
             Assert.Equal("group:mycatalogue:1", documents.Single(document => document.Id == "group:mycatalogue:2").ParentId);
             Assert.Contains(documents, document => document.Name == "Empty group");
         }
@@ -55,7 +59,7 @@ public sealed class MyCataloguePluginTests
             var path = Path.Combine(directory, "catalog.mdb");
             MyCatalogueFixture.Create(path, variant);
             var result = await Assert.ThrowsAsync<MyCatalogueImportException>(async () =>
-                await new MyCataloguePlugin(TestTemporaryFiles.Instance).ReadAsync(path).Records.ToArrayAsync());
+                await new MyCataloguePlugin(TestTemporaryFiles.Instance).ReadAsync(path, new InMemoryCatalogRepository()));
             Assert.Contains(message, result.Message, StringComparison.OrdinalIgnoreCase);
         }
         finally { workspace.Dispose(); }
@@ -82,7 +86,7 @@ public sealed class MyCataloguePluginTests
                 var invalidPath = Path.Combine(directory, "invalid.mdb");
                 await File.WriteAllBytesAsync(invalidPath, invalid);
                 var result = await Assert.ThrowsAnyAsync<InvalidOperationException>(async () =>
-                    await plugin.ReadAsync(invalidPath).Records.ToArrayAsync());
+                    await plugin.ReadAsync(invalidPath, new InMemoryCatalogRepository()));
                 Assert.Contains("MyCatalogue", result.Message, StringComparison.OrdinalIgnoreCase);
             }
             var unsupported = Path.Combine(directory, "unsupported.mdb");
@@ -106,7 +110,7 @@ public sealed class MyCataloguePluginTests
 
         var plugin = new MyCataloguePlugin(TestTemporaryFiles.Instance);
         var failure = await Assert.ThrowsAsync<MyCatalogueSizeLimitException>(async () =>
-            await plugin.ReadAsync(path).Records.ToArrayAsync());
+            await plugin.ReadAsync(path, new InMemoryCatalogRepository()));
         Assert.Contains("2 GiB", failure.Message, StringComparison.Ordinal);
     }
 
@@ -118,12 +122,10 @@ public sealed class MyCataloguePluginTests
         MyCatalogueFixture.Create(path);
         using var cancellation = new CancellationTokenSource();
         var plugin = new MyCataloguePlugin(TestTemporaryFiles.Instance);
-        await using var records = plugin.ReadAsync(path, cancellation.Token).Records.GetAsyncEnumerator();
-        Assert.True(await records.MoveNextAsync());
-
+        using var catalog = new InMemoryCatalogRepository();
         cancellation.Cancel();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await records.MoveNextAsync());
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => plugin.ReadAsync(path, catalog, cancellation.Token));
+        Assert.Empty(catalog.Items);
         Assert.Single(Directory.GetFiles(workspace.Root));
     }
 
