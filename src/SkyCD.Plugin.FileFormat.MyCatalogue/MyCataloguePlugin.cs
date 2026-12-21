@@ -1,20 +1,23 @@
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.IO;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
-using SkyCD.SDK.Capabilities.Catalog;
+
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.Detection;
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.FileSystem.Temporary;
 using SkyCD.Plugin.FileFormat.MyCatalogue.Exceptions;
 using SkyCD.Plugin.FileFormat.MyCatalogue.Parsing;
 
 namespace SkyCD.Plugin.FileFormat.MyCatalogue;
 
-public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles) : IFileReader, IContentAwareFileFormatCapability
+public sealed class MyCataloguePlugin(ITemporaryFileService temporaryFiles) : IFileReaderCapability, IContentAwareFileFormatCapability
 {
     private const string DatabaseFileName = "catalog.mdb";
     private const long MaxDatabaseBytes = 2L * 1024 * 1024 * 1024;
@@ -74,7 +77,7 @@ public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles
             {
                 ParentId = (string?)row["parentId"],
                 Size = (long?)row.GetValueOrDefault("sizeBytes") ?? 0,
-                Properties = new SkyCD.SDK.Properties.PropertiesCollection((Dictionary<string, object?>)row["properties"]!)
+                Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection((Dictionary<string, object?>)row["properties"]!)
             };
         }
     }
@@ -97,7 +100,7 @@ public sealed class MyCataloguePlugin(IPluginTemporaryFileService temporaryFiles
     }
 
     private static async Task CopyCatalogAsync(
-        Stream source, IPluginTemporaryDirectoryLease workspace, CancellationToken cancellationToken)
+        Stream source, ITemporaryDirectoryLease workspace, CancellationToken cancellationToken)
     {
         if (source.CanSeek && source.Length - source.Position > MaxDatabaseBytes)
         {
