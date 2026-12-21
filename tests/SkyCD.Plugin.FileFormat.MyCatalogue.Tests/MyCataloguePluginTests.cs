@@ -1,12 +1,13 @@
 using SkyCD.Testing;
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
-using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.FileFormats.Reading;
+using SkyCD.SDK.FileFormats.Writing;
+
 using SkyCD.Plugin.FileFormat.MyCatalogue.Exceptions;
 using SkyCD.TestSupport;
 using UCanAccess.File;
@@ -133,8 +134,8 @@ public sealed class MyCataloguePluginTests
     public void ReadOnlyCapabilityDoesNotExposeAWriter()
     {
         var plugin = new MyCataloguePlugin(TestTemporaryFiles.Instance);
-        Assert.IsAssignableFrom<IFileReader>(plugin);
+        Assert.IsAssignableFrom<IFileReaderCapability>(plugin);
         Assert.False(plugin.SupportedFormat.CanWrite);
-        Assert.False(typeof(IFileWriter).IsAssignableFrom(typeof(MyCataloguePlugin)));
+        Assert.False(typeof(IFileWriterCapability).IsAssignableFrom(typeof(MyCataloguePlugin)));
     }
 }

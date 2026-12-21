@@ -14,7 +14,7 @@
         <PackageReference Include="JustyBase.UCanAccess.File" Version="1.1.0" />
     </ItemGroup>
     <PropertyGroup>
-        <Version>0.1.5</Version>
+        <Version>0.1.6</Version>
         <PackageId>SkyCD.Plugin.FileFormat.MyCatalogue</PackageId>
         <Description>Open MyCatalogue Access databases (.mdb) in read-only mode.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
