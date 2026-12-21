@@ -27,7 +27,7 @@ public sealed class MyCataloguePluginTests
             var path = Path.Combine(directory, "catalog.mdb");
             MyCatalogueFixture.Create(path, "groups-only");
             using var documentsCatalog = new InMemoryCatalogRepository();
-            await new MyCataloguePlugin(TestTemporaryFiles.Instance).ReadAsync(path, documentsCatalog);
+            await new MyCataloguePlugin().ReadAsync(path, documentsCatalog);
             var documents = await documentsCatalog.Items.GetAll().ToArrayAsync();
             Assert.Equal(3, documents.Length);
             Assert.All(documents, document => Assert.Equal(CatalogItemKind.Folder, document.Kind));
@@ -60,7 +60,7 @@ public sealed class MyCataloguePluginTests
             var path = Path.Combine(directory, "catalog.mdb");
             MyCatalogueFixture.Create(path, variant);
             var result = await Assert.ThrowsAsync<MyCatalogueImportException>(async () =>
-                await new MyCataloguePlugin(TestTemporaryFiles.Instance).ReadAsync(path, new InMemoryCatalogRepository()));
+                await new MyCataloguePlugin().ReadAsync(path, new InMemoryCatalogRepository()));
             Assert.Contains(message, result.Message, StringComparison.OrdinalIgnoreCase);
         }
         finally { workspace.Dispose(); }
@@ -79,7 +79,7 @@ public sealed class MyCataloguePluginTests
             var unrelated = Path.Combine(directory, "unrelated.mdb");
             using (var database = UCanAccess.File.Database.Create(unrelated, version: "2003"))
                 database.CreateTable("ItemList", [new ColumnBuilder("Name", DataType.Text).WithLength(100)]);
-            var plugin = new MyCataloguePlugin(TestTemporaryFiles.Instance);
+            var plugin = new MyCataloguePlugin();
             foreach (var invalid in new[] { bytes[..128], "not a database"u8.ToArray(), await File.ReadAllBytesAsync(unrelated) })
             {
                 using var stream = new MemoryStream(invalid);
@@ -106,10 +106,10 @@ public sealed class MyCataloguePluginTests
         await using (var stream = File.Create(path))
         {
             stream.SetLength(2L * 1024 * 1024 * 1024 + 1);
-            Assert.False(new MyCataloguePlugin(TestTemporaryFiles.Instance).CanHandleContent(stream));
+            Assert.False(new MyCataloguePlugin().CanHandleContent(stream));
         }
 
-        var plugin = new MyCataloguePlugin(TestTemporaryFiles.Instance);
+        var plugin = new MyCataloguePlugin();
         var failure = await Assert.ThrowsAsync<MyCatalogueSizeLimitException>(async () =>
             await plugin.ReadAsync(path, new InMemoryCatalogRepository()));
         Assert.Contains("2 GiB", failure.Message, StringComparison.Ordinal);
@@ -122,7 +122,7 @@ public sealed class MyCataloguePluginTests
         var path = Path.Combine(workspace.Root, "catalog.mdb");
         MyCatalogueFixture.Create(path);
         using var cancellation = new CancellationTokenSource();
-        var plugin = new MyCataloguePlugin(TestTemporaryFiles.Instance);
+        var plugin = new MyCataloguePlugin();
         using var catalog = new InMemoryCatalogRepository();
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => plugin.ReadAsync(path, catalog, cancellation.Token));
@@ -133,7 +133,7 @@ public sealed class MyCataloguePluginTests
     [Fact]
     public void ReadOnlyCapabilityDoesNotExposeAWriter()
     {
-        var plugin = new MyCataloguePlugin(TestTemporaryFiles.Instance);
+        var plugin = new MyCataloguePlugin();
         Assert.IsAssignableFrom<IFileReaderCapability>(plugin);
         Assert.False(plugin.SupportedFormat.CanWrite);
         Assert.False(typeof(IFileWriterCapability).IsAssignableFrom(typeof(MyCataloguePlugin)));
