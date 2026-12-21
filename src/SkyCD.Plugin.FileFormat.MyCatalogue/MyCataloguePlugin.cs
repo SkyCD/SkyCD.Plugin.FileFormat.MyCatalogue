@@ -11,13 +11,15 @@ using System.Threading.Tasks;
 using SkyCD.SDK.FileFormats;
 using SkyCD.SDK.FileFormats.Detection;
 using SkyCD.SDK.FileFormats.Reading;
-using SkyCD.SDK.FileSystem.Temporary;
 using SkyCD.Plugin.FileFormat.MyCatalogue.Exceptions;
 using SkyCD.Plugin.FileFormat.MyCatalogue.Parsing;
 
+using FsDirectory = SkyCD.IO.FileSystem.Directory;
+using TemporaryDirectory = SkyCD.IO.FileSystem.TemporaryDirectory;
+
 namespace SkyCD.Plugin.FileFormat.MyCatalogue;
 
-public sealed class MyCataloguePlugin(ITemporaryFileService temporaryFiles) : IFileReaderCapability, IContentAwareFileFormatCapability
+public sealed class MyCataloguePlugin : IFileReaderCapability, IContentAwareFileFormatCapability
 {
     private const string DatabaseFileName = "catalog.mdb";
     private const long MaxDatabaseBytes = 2L * 1024 * 1024 * 1024;
@@ -39,7 +41,7 @@ public sealed class MyCataloguePlugin(ITemporaryFileService temporaryFiles) : IF
             }
             else
             {
-                using var workspace = temporaryFiles.CreateDirectory();
+                using var workspace = FsDirectory.CreateTempDirectory("skycd-mycatalogue-");
                 CopyCatalogAsync(stream, workspace, CancellationToken.None).GetAwaiter().GetResult();
                 MyCatalogueReader.Validate(workspace.GetFilePath(DatabaseFileName));
             }
@@ -100,7 +102,7 @@ public sealed class MyCataloguePlugin(ITemporaryFileService temporaryFiles) : IF
     }
 
     private static async Task CopyCatalogAsync(
-        Stream source, ITemporaryDirectoryLease workspace, CancellationToken cancellationToken)
+        Stream source, TemporaryDirectory workspace, CancellationToken cancellationToken)
     {
         if (source.CanSeek && source.Length - source.Position > MaxDatabaseBytes)
         {
